@@ -23,6 +23,23 @@ The ARMv6 image boots on every Pi, so choosing the wrong one usually works rathe
 * [Setting up the access point](./Setting-up-the-access-point), if you want the device to serve its own wifi network as well
 * [Setting up a file share](https://github.com/nich227/teslausb/blob/main-dev/doc/SetupShare.md), [rsync](https://github.com/nich227/teslausb/blob/main-dev/doc/SetupRSync.md) or [rclone](https://github.com/nich227/teslausb/blob/main-dev/doc/SetupRClone.md) as the archive
 
+### Naming the device
+
+The device answers to `teslausb.local` out of the box, because avahi publishes
+`<hostname>.local` and the hostname defaults to `teslausb`. Both are configurable:
+
+```
+export TESLAUSB_HOSTNAME=teslausb-Model3   # the machine's name, and its .local name
+export TESLAUSB_MDNS_NAME=dashcam          # optional: advertise a different .local name
+```
+
+With only the first set, the device is `teslausb-Model3` and answers to
+`teslausb-Model3.local`. Set both and it keeps the longer hostname while answering to
+`dashcam.local`, which is less to type in a car. Names take letters, digits and
+hyphens, not starting or ending with a hyphen; anything else is refused before the
+card is even written, rather than leaving you with a device that never appears on the
+network.
+
 ## What differs from the Raspberry Pi OS builds
 
 If you have used teslausb before, these are the things that will surprise you:
