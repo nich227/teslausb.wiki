@@ -10,7 +10,7 @@ Flash an image from a [release](https://github.com/nich227/teslausb/releases), e
 
 Set `SSID` and `WIFIPASS` to your network, and set `OS_PASSWORD`, or the device joins your network with DietPi's default password. Progress is written to `teslausb-headless-setup.log` on the same partition, so if it never appears on the network you can put the card back in a computer and read what happened. Anything you drop into the `teslausb-cam-root` folder there, such as a `LockChime.wav` or a `Boombox` folder, ends up in the root of the drive the car sees.
 
-There is one image per Debian release. Bookworm is Debian 12 and the safer choice; Trixie is Debian 13. Both are the same teslausb.
+There is an image per board family and Debian release: `RPi234-ARMv8` covers the Pi Zero 2 W and the Pi 2 v1.2, 3, 4 and 400, `RPi5-ARMv8` covers the Pi 5. Bookworm is Debian 12 and the safer choice; Trixie is Debian 13. Both are the same teslausb. The original Zero and Zero W are ARMv6 and have no release image, so build one with `tools/build-image.sh RPi1-ARMv6 Bookworm` or prepare a card directly.
 
 The image ships a 4 GB root filesystem rather than DietPi's 767 MB, and carries the source of the release it belongs to, so the device installs that version rather than whatever the branch happens to be that day.
 
