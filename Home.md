@@ -1,8 +1,22 @@
-This is the wiki for the [DietPi port of teslausb](https://github.com/nich227/teslausb). DietPi is the only supported base here; Raspberry Pi OS is not supported, and there is no prebuilt teslausb image to download.
+This is the wiki for the [DietPi port of teslausb](https://github.com/nich227/teslausb). DietPi is the only supported base here; Raspberry Pi OS is not supported.
 
 ## Installing
 
-Flash an official [DietPi image](https://dietpi.com/#download) for your board, put one config file on the boot partition, and the device installs itself on first boot.
+There are two ways in, and they end up in the same place.
+
+### The flashable image
+
+Flash an image from a [release](https://github.com/nich227/teslausb/releases), edit `teslausb_setup_variables.conf` on the partition that appears in your file manager, and boot it. That is all of it: that partition is the one Windows and macOS both mount, so no Linux machine and no tooling are needed.
+
+Set `SSID` and `WIFIPASS` to your network, and set `OS_PASSWORD`, or the device joins your network with DietPi's default password. Progress is written to `teslausb-headless-setup.log` on the same partition, so if it never appears on the network you can put the card back in a computer and read what happened. Anything you drop into the `teslausb-cam-root` folder there, such as a `LockChime.wav` or a `Boombox` folder, ends up in the root of the drive the car sees.
+
+There is one image per Debian release. Bookworm is Debian 12 and the safer choice; Trixie is Debian 13. Both are the same teslausb.
+
+The image ships a 4 GB root filesystem rather than DietPi's 767 MB, and carries the source of the release it belongs to, so the device installs that version rather than whatever the branch happens to be that day.
+
+### From an official DietPi image
+
+Flash an official [DietPi image](https://dietpi.com/#download) for your board and run `tools/prepare-boot-partition.sh` against the card. This needs a Linux machine, and it is what you want if you would rather see exactly what gets written where, or you are installing from a branch rather than a release. `tools/build-image.sh <board> <Bookworm|Trixie>` builds a flashable image for any DietPi board, and needs no root.
 
 ### Which DietPi image
 
@@ -48,11 +62,16 @@ If you have used teslausb before, these are the things that will surprise you:
 * **SSH is OpenSSH.** DietPi ships dropbear, which teslausb replaces during setup, because the rsync archive backend runs rsync over ssh and dropbear provides no `ssh` client at all.
 * **The access point runs on hostapd and dnsmasq**, alongside the normal wifi connection rather than instead of it, and needs no NetworkManager.
 * **Wifi is required, not optional.** The device lives in a car with no ethernet, and DietPi cannot finish its own first boot without working credentials.
-* **The pi-gen image pipeline is gone.** `tools/prepare-boot-partition.sh` prepares the card instead.
+* **The pi-gen image pipeline is gone.** The images here are built from official DietPi images by `tools/build-image.sh`, and `tools/prepare-boot-partition.sh` prepares a card directly.
+* **The console usually shows boot output, not a prompt.** The shell is running and will do whatever you type; the first keypress draws the prompt. See [Running on real hardware](./Running-on-real-hardware).
 
 ## Testing
 
 Unusually for a project like this, the install is tested end to end: a VM installs itself from an official DietPi image and archives a clip to a second VM acting as a NAS, in about six minutes. See [Testing](./Testing).
+
+## Running on real hardware
+
+[What a first install on a Pi Zero 2 WH turned up](./Running-on-real-hardware): the things that are specific to DietPi, and the ones worth knowing before you decide something is broken.
 
 ## Hardware, power and troubleshooting
 

@@ -9,6 +9,9 @@ and QEMU; none of them need a Pi or a car.
 | integration | the setup scripts against a real DietPi filesystem | ~2 minutes |
 | lab | a device installs itself and archives a clip to a NAS | ~6 minutes |
 
+Currently 52 unit tests and 488 integration assertions, at 100% of the lines of the scripts
+under test, against Debian Bookworm and Trixie.
+
 ## Everything at once
 
 ```
@@ -54,6 +57,16 @@ and the watchdog and keeper installers.
 
 `tests/docker/build-dietpi-base.sh` builds the base images (`bookworm` and
 `trixie`) from DietPi's published containers, verifying their checksums.
+
+`DISTRO=Trixie ./tests/run-integration-tests.sh` runs the whole thing against Debian 13
+instead, which is what CI does in parallel with Bookworm.
+
+Two things about the container are worth knowing, because both produced failures that
+reproduced on a CI runner and nowhere else. It sees the **host's** `/proc/uptime`, and the
+watchdog ignores the first twenty minutes of a boot, so its tests pin `UPTIME_FILE` rather
+than inheriting whatever the machine happens to say. And `/tmp` inside the image is set to
+1777 explicitly: apt's signature check drops to the unprivileged `_apt` user, and with a
+`/tmp` it cannot write to, it reports every repository as unsigned.
 
 ## The lab
 
@@ -106,3 +119,34 @@ a DHCP lease and fetching the web interface over that link.
 The lab needs nested virtualisation. GitHub's Linux runners have `/dev/kvm` but do
 not make it group-accessible, so the workflow adds a udev rule and fails early if
 KVM is still unusable, rather than falling back to emulation and timing out.
+
+## Images
+
+```
+tools/build-image.sh RPi234-ARMv8 Bookworm
+```
+
+Builds a flashable image from an official DietPi image, verifying DietPi's published
+checksum. It needs `mtools`, `e2fsprogs`, `xz-utils` and `curl`, and no root: the root
+filesystem is written with `debugfs` and the boot partition with `mtools`, so there is no
+loop device and nothing of yours can be touched by accident.
+
+The `image` workflow builds one image per Debian release on a tag push and, before
+attaching anything to a release, checks each image actually contains the bootstrap, the
+pre-setup hook, the staged source, the autologin drop-in and the resize marker. A flashable
+image that boots to nothing is worse than no image at all.
+
+## What CI runs
+
+| Workflow | On | What |
+| --- | --- | --- |
+| `Tests` | every push | unit and integration suites, Bookworm and Trixie, with the coverage gate |
+| `ShellCheck` | every push | `check.sh`, at a pinned shellcheck version |
+| `UI` | every push | prettier over the web interface |
+| `lab` | changes under `setup/`, `run/` and the archive path | the two-VM lab |
+| `image` | tag pushes, or by hand | the flashable images |
+
+The shellcheck version is pinned deliberately. A runner's own shellcheck drifts from the
+one the suite uses, and an older 0.9.0 reported around forty `SC2317` false positives
+against functions the test harness calls indirectly, which meant a clean local run could
+still fail here.
