@@ -120,6 +120,20 @@ The lab needs nested virtualisation. GitHub's Linux runners have `/dev/kvm` but 
 not make it group-accessible, so the workflow adds a udev rule and fails early if
 KVM is still unusable, rather than falling back to emulation and timing out.
 
+## Checking a real device
+
+```
+SSHPASS=... tests/device-conformance.sh teslausb.local
+```
+
+The integration suite cannot run on a live device: it treats the filesystem as scratch,
+removing `/root/bin` and `/boot/firmware` among other things, because it is written for a
+throwaway container. This asks a real device the same questions the suite asks of its
+fixtures, and changes nothing: every check reads a file, a unit's state or a command's output.
+It covers the platform, services, mounts, names, hardware, the packages setup installs, the web
+interface, the encrypted-clip forwarding and the archive. A fresh install from the release image
+on a Pi Zero 2 WH passes all 64.
+
 ## Images
 
 ```
