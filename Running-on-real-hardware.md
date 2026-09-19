@@ -103,3 +103,41 @@ curl -o /dev/null -w '%{http_code}' http://teslausb.local/   # 200
 Two bits of noise are expected and harmless: `systemd-tmpfiles` cannot create
 `/var/log/wtmp` and friends on a read-only root, and `usb-link-watchdog.service` shows as
 inactive because it is a timer-driven oneshot. Check `usb-link-watchdog.timer` instead.
+
+## Encrypted recordings
+
+Tesla software 2026.20 can encrypt what the car records, under Controls, Safety, Encrypt
+Dashcam Recordings. Encrypted clips go into a second tree, `TeslaCam/EncryptedClips/`, with
+the same event folders and `.mp4` names as the classic one, but each file is an AES-encrypted
+container rather than video: two 4 KiB header pages, then the video in 4 KiB pages. Tesla holds
+the keys and hands them out per file to the account the car is linked to.
+
+teslausb archives, snapshots and counts these exactly like plain clips. To play them in the
+web viewer, choose an encrypted category and press **Play them here**. The viewer explains how
+to get a login token from [dashcam.tesla.com](https://dashcam.tesla.com): sign in there, open
+the browser's developer tools on the Network tab, drop a clip on the page, and copy the
+`Authorization: Bearer` value from the `batch` request. Paste it into the viewer.
+
+What then happens is what Tesla's own page does. The browser fetches the ciphertext from the
+device, reads the clip's ownership metadata out of its header, asks Tesla for that clip's key,
+and decrypts in WebCrypto. The video and the key never leave the browser. The token is kept in
+the browser's localStorage and sent only to Tesla; the device never sees it. The one part the
+device plays is forwarding the small key request, because Tesla's endpoint sends no CORS headers
+and a browser on `teslausb.local` could not call it directly; nginx forwards only that one path,
+only POST, with a body limit far below any video.
+
+Tesla expires these tokens after a while, and the viewer asks for a fresh one when that
+happens. This rests on how Tesla's viewer works today rather than on a documented interface, so
+it may stop working if Tesla changes their site; the clips are still archived and still open at
+dashcam.tesla.com regardless.
+
+### A device bug this turned up
+
+Testing the forwarding on a real device showed that no nginx reload had ever taken effect
+since boot. The log tmpfs was mounted without an explicit mode, so it came up 1777, and
+Debian's `fs.protected_regular=2` then forbids opening for write a file in such a directory
+that you do not own, root included. nginx's master is root and its workers are `www-data`, so
+once a worker had created `error.log` the master could not open it, and every reload and every
+`nginx -t` failed on that alone, while `systemctl reload` still reported success. The mounts now
+carry `mode=0755`. Until a device has that, a configuration change from an upgrade only takes
+effect on reboot.
