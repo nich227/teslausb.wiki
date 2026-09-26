@@ -114,10 +114,20 @@ before the journal persisted:
   reboots unmount first and never leave it, so a dirty bit means the car cut the power, not
   the software.
 
-A device that has been off for hours in the middle of the day, with a dirty bit at the next
-boot and nothing in the watchdog log, lost USB power from the car: it did not crash. The
-usual reasons are the car sleeping and not waking the port, a marginal cable, or Sentry
-being off, since Sentry is what keeps the ports powered while parked.
+Those two records cannot tell a power loss from a hang: a Pi whose kernel has locked up
+writes nothing either, and stays dark until someone pulls the plug, which then reads exactly
+like the car having cut the power. The hardware watchdog closes that gap. PID 1 pings the
+BCM2835 watchdog every few seconds (`RuntimeWatchdogSec=15s` in
+`/etc/systemd/system.conf.d/teslausb-watchdog.conf`), so a locked-up kernel resets the Pi
+within 15 s instead of leaving it dark for hours. That makes the length of the gap
+meaningful again: a gap of minutes or hours means the car was not powering the port, while
+a hang shows up as a `Time adjusted by` of under a minute, a dirty bit, and a previous boot
+in `journalctl -b -1` that ends without any shutdown messages. Whether the car was even at
+home, or driving, during the gap is in the Tessie app's drive history.
+
+The armed watchdog reports as `active` in `/sys/class/watchdog/watchdog0/state`, and
+`systemctl show -p RuntimeWatchdogUSec` shows the interval. Deleting the drop-in and
+running `systemctl daemon-reexec` disarms it.
 
 ## What a healthy device looks like
 
