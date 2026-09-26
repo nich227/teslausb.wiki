@@ -88,6 +88,37 @@ than guessing if it cannot.
 - **A card prepared from an old copy of the config.** Settings that were working the day
   before quietly disappear. The config on the card is the one that counts.
 
+## When the device went dark: reading what happened
+
+The journal is kept on `/mutable`, the persistent partition, so it survives a reboot and a
+power loss. Without that it lived in RAM on the read-only root and vanished with the power,
+which is exactly when it was needed.
+
+```
+journalctl --list-boots          # every boot the journal still holds
+journalctl -b -1                 # the previous boot, start to finish
+journalctl -b -1 -p warning      # only what went wrong in it
+journalctl -k -b -1 | grep dwc2  # the USB gadget's view of it
+```
+
+Two other records are worth knowing about, because they are how an outage was reconstructed
+before the journal persisted:
+
+- `/mutable/archiveloop.log` is teslausb's own account of every cycle. Its timestamps come
+  from the device clock, which is wrong after a power loss until NTP corrects it, so look for
+  `Time adjusted by N seconds`: a large N is a boot after the device had been off for N
+  seconds, and everything logged just before that line really happened N seconds later than
+  it says.
+- The cam disk's dirty bit. `fsck` at the next boot reports `Dirty bit is set. Fs was not
+  properly unmounted` when the power vanished while the car was writing. teslausb's own
+  reboots unmount first and never leave it, so a dirty bit means the car cut the power, not
+  the software.
+
+A device that has been off for hours in the middle of the day, with a dirty bit at the next
+boot and nothing in the watchdog log, lost USB power from the car: it did not crash. The
+usual reasons are the car sleeping and not waking the port, a marginal cable, or Sentry
+being off, since Sentry is what keeps the ports powered while parked.
+
 ## What a healthy device looks like
 
 ```
